@@ -36,10 +36,30 @@ npm start
 
 You can use `nodemon` for live reload (`npm run dev`) if you install it globally or as a dev dependency.
 
+## New Features (added)
+
+- Command framework with modular commands in `/commands`
+- Built-in commands: `!help`, `!hello`, `!say` (mods), `!uptime`, `!social`, `!quote` (add/random)
+- Per-command cooldowns and permission checks (mods/broadcaster/owner)
+- Blacklist words and message action (configured in `config.json`)
+- Persistent quotes in `data/quotes.json` and chat logging in `logs/chat.log`
+
+## Configuration
+
+Edit `config.json` to add socials, blacklist words, and timed messages. Example:
+
+```json
+{
+  "socials": { "twitter": "@yourhandle" },
+  "blacklist": ["badword1"],
+  "timers": [{ "message": "Follow the channel!", "intervalMinutes": 15 }]
+}
+```
+
 ## Security
 
 Do not commit `.env` or your OAuth token to source control.
 
 ---
 
-If you want, I can also add more commands, timed messages, or instructions for hosting (pm2/Docker).
+If you want, I can also add timers, more commands, Docker/pm2 configs, or a Python port.

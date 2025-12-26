@@ -1,0 +1,10 @@
+{
+  "socials": {
+    "twitter": "@yourhandle",
+    "instagram": "@yourhandle"
+  },
+  "blacklist": ["badword1", "badword2"],
+  "timers": [
+    { "message": "Follow the channel for more!", "intervalMinutes": 15 }
+  ]
+}
