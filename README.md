@@ -57,6 +57,32 @@ Edit `config.json` to add socials, blacklist words, and timed messages. Example:
 }
 ```
 
+### Runtime timer commands
+
+- `!timer list` — show configured timers for the channel
+- `!timer add <minutes> <message>` — add a timer (mods/broadcaster only)
+- `!timer remove <index>` — remove a timer by index (mods/broadcaster only)
+
+Timers added at runtime are persisted to `data/timers.json`.
+
+## CI / Tests / Linting
+
+This repository includes an ESLint configuration and a basic test suite (Jest). GitHub Actions runs lint and tests on push/PR to `main`.
+
+Run locally:
+
+```bash
+npm ci
+npm run lint
+npm test
+```
+
+## Docker / pm2
+
+- Docker: `docker build -t twitch-bot .` then run with environment variables set.
+- docker-compose: `docker-compose up -d` (uses `docker-compose.yml` in repo)
+- pm2: `pm2 start ecosystem.config.js`
+
 ## Security
 
 Do not commit `.env` or your OAuth token to source control.

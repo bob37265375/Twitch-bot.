@@ -15,24 +15,16 @@ const opts = {
 
 const client = new tmi.Client(opts);
 
-// Ensure folders
-const LOG_DIR = path.join(__dirname, 'logs');
+// Ensure data folder
 const DATA_DIR = path.join(__dirname, 'data');
-if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR);
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
-// Simple logger
-const logStream = fs.createWriteStream(path.join(LOG_DIR, 'chat.log'), { flags: 'a' });
-function log(line) {
-  const l = `[${new Date().toISOString()}] ${line}`;
-  console.log(l);
-  logStream.write(l + '\n');
-}
+// Shared logger
+const { log, close } = require('./indexLogger');
 
 // Load command handler
 const commandHandler = require('./lib/commandHandler');
 
-let timerIntervals = [];
 let botModCache = { ts: 0, isMod: false };
 
 async function isBotMod(channel) {
@@ -46,28 +38,6 @@ async function isBotMod(channel) {
   } catch (err) {
     log('Failed to fetch mods list: ' + err.message);
     return false;
-  }
-}
-
-function startTimers(channel) {
-  try {
-    const configPath = path.join(__dirname, 'config.json');
-    const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : {};
-    const timers = config.timers || [];
-    timers.forEach(t => {
-      const ms = (t.intervalMinutes || 15) * 60 * 1000;
-      // Send an initial message shortly after connecting
-      setTimeout(() => {
-        try { client.say(channel, t.message); } catch (e) { /* ignore */ }
-      }, 5 * 1000);
-      const id = setInterval(() => {
-        try { client.say(channel, t.message); } catch (e) { /* ignore */ }
-      }, ms);
-      timerIntervals.push(id);
-      log(`Started timer for '${t.message}' every ${t.intervalMinutes || 15} minutes`);
-    });
-  } catch (err) {
-    log('Failed to start timers: ' + err.message);
   }
 }
 
@@ -119,16 +89,18 @@ client.on('message', async (channel, tags, message, self) => {
   }
 });
 
+const timers = require('./lib/timers');
+
 client.on('connected', (addr, port) => {
   log(`Connected to ${addr}:${port}`);
   // Start timers for each configured channel
-  for (const c of opts.channels) startTimers(c);
+  for (const c of opts.channels) timers.startAll(client, c);
 });
 
 process.on('SIGINT', () => {
   log('Shutting down, clearing timers');
-  for (const id of timerIntervals) clearInterval(id);
-  try { logStream.end(); } catch (e) {}
+  for (const c of opts.channels) timers.stopAll(c);
+  try { close(); } catch (e) { console.error('Logger close failed:', e && e.message); }
   process.exit(0);
 });
 

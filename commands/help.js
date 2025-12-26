@@ -4,7 +4,7 @@ module.exports = {
   usage: '!help',
   cooldown: 5,
   perm: 'any',
-  execute: async (client, channel, tags) => {
+  execute: async (client, channel) => {
     const cmdNames = Array.from(require('../lib/commandHandler').commands.values()).map(c => c.name);
     client.say(channel, `Available commands: ${cmdNames.join(', ')}`);
   }
