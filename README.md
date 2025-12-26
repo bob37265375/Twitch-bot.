@@ -41,7 +41,8 @@ You can use `nodemon` for live reload (`npm run dev`) if you install it globally
 - Command framework with modular commands in `/commands`
 - Built-in commands: `!help`, `!hello`, `!say` (mods), `!uptime`, `!social`, `!quote` (add/random)
 - Per-command cooldowns and permission checks (mods/broadcaster/owner)
-- Blacklist words and message action (configured in `config.json`)
+- Blacklist words and message action (configured in `config.json`). The bot will attempt to delete offending messages or timeout users if it has moderator privileges; otherwise it will issue a warning message.
+- Timers: messages in `config.json` under `timers` are posted when the bot connects and then repeated every `intervalMinutes`.
 - Persistent quotes in `data/quotes.json` and chat logging in `logs/chat.log`
 
 ## Configuration

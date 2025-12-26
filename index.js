@@ -32,6 +32,45 @@ function log(line) {
 // Load command handler
 const commandHandler = require('./lib/commandHandler');
 
+let timerIntervals = [];
+let botModCache = { ts: 0, isMod: false };
+
+async function isBotMod(channel) {
+  const CACHE_MS = 5 * 60 * 1000; // 5 min
+  if (Date.now() - botModCache.ts < CACHE_MS) return botModCache.isMod;
+  try {
+    const mods = await client.mods(channel);
+    const isMod = mods.includes(process.env.TWITCH_USERNAME);
+    botModCache = { ts: Date.now(), isMod };
+    return isMod;
+  } catch (err) {
+    log('Failed to fetch mods list: ' + err.message);
+    return false;
+  }
+}
+
+function startTimers(channel) {
+  try {
+    const configPath = path.join(__dirname, 'config.json');
+    const config = fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : {};
+    const timers = config.timers || [];
+    timers.forEach(t => {
+      const ms = (t.intervalMinutes || 15) * 60 * 1000;
+      // Send an initial message shortly after connecting
+      setTimeout(() => {
+        try { client.say(channel, t.message); } catch (e) { /* ignore */ }
+      }, 5 * 1000);
+      const id = setInterval(() => {
+        try { client.say(channel, t.message); } catch (e) { /* ignore */ }
+      }, ms);
+      timerIntervals.push(id);
+      log(`Started timer for '${t.message}' every ${t.intervalMinutes || 15} minutes`);
+    });
+  } catch (err) {
+    log('Failed to start timers: ' + err.message);
+  }
+}
+
 client.on('message', async (channel, tags, message, self) => {
   if (self) return;
 
@@ -46,9 +85,19 @@ client.on('message', async (channel, tags, message, self) => {
     const found = blacklist.find(w => msg.toLowerCase().includes(w.toLowerCase()));
     if (found) {
       log(`Blacklisted word detected (${found}) from ${tags.username}`);
-      // try to delete message if bot is mod
-      if (tags.id && (tags.mod || tags.badges?.broadcaster || tags.username === process.env.TWITCH_USERNAME)) {
-        try { await client.deletemessage(channel, tags.id); } catch (e) { /* ignore */ }
+      const botIsMod = await isBotMod(channel);
+      if (botIsMod && tags.id) {
+        try {
+          await client.deletemessage(channel, tags.id);
+          log(`Deleted message from ${tags.username}`);
+        } catch (e) {
+          try {
+            await client.timeout(channel, tags.username, 30, 'Blacklisted word');
+            log(`Timed out ${tags.username} for blacklisted word`);
+          } catch (e2) {
+            client.say(channel, `@${tags.username} Please avoid that word.`);
+          }
+        }
       } else {
         // warn
         client.say(channel, `@${tags.username} Please avoid that word.`);
@@ -72,6 +121,15 @@ client.on('message', async (channel, tags, message, self) => {
 
 client.on('connected', (addr, port) => {
   log(`Connected to ${addr}:${port}`);
+  // Start timers for each configured channel
+  for (const c of opts.channels) startTimers(c);
+});
+
+process.on('SIGINT', () => {
+  log('Shutting down, clearing timers');
+  for (const id of timerIntervals) clearInterval(id);
+  try { logStream.end(); } catch (e) {}
+  process.exit(0);
 });
 
 client.connect().catch(err => log('Connection error: ' + err));
